@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Sora', system-ui, -apple-system, sans-serif;
+    background-color: #0B1218;
+    color: #F4F7F6;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #0B1218;
+  }
+
+  ::selection {
+    background-color: #2EE59D;
+    color: #061A14;
+  }
+}
+
+/* Global Noise Overlay via inline SVG <feTurbulence> at 0.05 opacity */
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.05;
+  pointer-events: none;
+  z-index: 60;
+}
+
+/* Vibrant Emerald-Teal Hero Name Glow */
+.aura-text-glow {
+  text-shadow:
+    0 0 28px rgba(46, 229, 157, 0.42),
+    0 0 72px rgba(16, 185, 129, 0.22);
+}
+
+.aura-ring-glow {
+  box-shadow:
+    0 0 0 2px rgba(46, 229, 157, 0.85),
+    0 0 36px rgba(16, 185, 129, 0.35),
+    inset 0 0 24px rgba(46, 229, 157, 0.18);
+}
+
+/* Micro-Interaction: Magnetic Buttons */
+.btn-magnetic {
+  transition:
+    transform 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    box-shadow 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.btn-magnetic:hover {
+  transform: scale(1.03);
+}
+
+.btn-magnetic:active {
+  transform: scale(0.99);
+}
+
+/* Micro-Interaction: Interactive Links Lift + Animated Underline */
+.link-lift {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94), color 0.25s ease;
+}
+
+.link-lift:hover {
+  transform: translateY(-1px);
+}
+
+.link-underline {
+  position: relative;
+}
+
+.link-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 2px;
+  background-color: #2EE59D;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.link-underline:hover::after {
+  transform: scaleX(1);
+}
+
+/* Micro-Interaction: Experience Cards Hover */
+.exp-card {
+  transition:
+    transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    box-shadow 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    border-color 0.35s ease;
+}
+
+.exp-card:hover {
+  transform: scale(1.01);
+  box-shadow:
+    0 24px 54px -16px rgba(11, 18, 24, 0.28),
+    0 0 0 1px rgba(16, 185, 129, 0.45);
+}
+
+/* Timeline Dot One-Shot Pulse */
+@keyframes dotPulseOnce {
+  0% {
+    box-shadow: 0 0 0 0 rgba(46, 229, 157, 0.85);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(46, 229, 157, 0);
+    transform: scale(1.3);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(46, 229, 157, 0);
+    transform: scale(1);
+  }
+}
+
+.dot-pulse-active {
+  animation: dotPulseOnce 1.1s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1 forwards;
+}
+
+/* Subtle Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B1218;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(46, 229, 157, 0.42);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(46, 229, 157, 0.78);
+}
