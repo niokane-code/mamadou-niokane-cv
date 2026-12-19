@@ -23,8 +23,34 @@ import {
 
 gsap.registerPlugin(ScrollTrigger);
 
-const HERO_BG_URL =
-  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=2000&q=85';
+const HERO_BG_URL = '/hero-bg.jpg';
+
+const CONSULTING_SERVICES = [
+  {
+    code: '01',
+    title: 'Études & Prospective alimentaire',
+    description:
+      'Diagnostics territoriaux, Plans Alimentaires Territoriaux (PAT), systèmes alimentaires durables et sécurité alimentaire.',
+  },
+  {
+    code: '02',
+    title: 'Évaluations & Suivi-évaluation',
+    description:
+      'Évaluations à mi-parcours et finales, dispositifs S&E, capitalisation d’expériences et montage multi-bailleurs (ONU, BM, UE, AFD).',
+  },
+  {
+    code: '03',
+    title: 'Chaînes de valeur & Développement économique',
+    description:
+      'Structuration de filières agricoles, professionnalisation des coopératives et OP, modèles économiques et inclusion des femmes et jeunes.',
+  },
+  {
+    code: '04',
+    title: 'Territoires, Climat & Gestion des déchets',
+    description:
+      'Coopération décentralisée, Plans Climats (PCTI), migration/développement, eau & assainissement (EHA) et gestion communale des déchets.',
+  },
+];
 
 const EXPERIENCES = [
   {
@@ -556,20 +582,33 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
-  // Lock body scroll when experience modal is open
+  // Lock body scroll and support Escape key when experience modal is open
   useEffect(() => {
-    if (selectedExp) {
-      document.body.style.overflow = 'hidden';
-    } else {
+    if (!selectedExp) {
       document.body.style.overflow = '';
+      return;
     }
+
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setSelectedExp(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [selectedExp]);
 
   // All GSAP animations inside gsap.context() with ctx.revert() cleanup
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
     const ctx = gsap.context(() => {
       // Hero Stagger Fade-Up (0.12s delay per element)
       gsap.fromTo(
@@ -908,7 +947,7 @@ export default function App() {
         {/* Luminous Teal-Emerald Abstract Background + Crisp Dark Gradient */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center opacity-28 scale-105"
+          className="absolute inset-0 bg-cover bg-center opacity-45 scale-105"
           style={{ backgroundImage: `url(${HERO_BG_URL})` }}
         />
         <div
@@ -929,8 +968,14 @@ export default function App() {
           <div className="hero-anim relative mb-5">
             <div className="aura-ring-glow relative h-32 w-32 sm:h-36 sm:w-36 rounded-full border-2 border-[#2EE59D] bg-gradient-to-b from-[#164237] via-[#112B26] to-[#0B1218] overflow-hidden">
               <img
-                src="/mamadou-niokane.png"
-                alt="Portrait de Mamadou Niokane, Ingénieur Agronome"
+                src="/mamadou-niokane-2x.png"
+                srcSet="/mamadou-niokane-2x.png 288w, /mamadou-niokane.png 433w"
+                sizes="(min-width: 640px) 144px, 128px"
+                width={144}
+                height={144}
+                fetchPriority="high"
+                decoding="async"
+                alt="Portrait de Mamadou Niokane, Consultant Indépendant et Ingénieur Agronome"
                 className="h-full w-full object-cover object-top scale-105 pt-1"
               />
             </div>
@@ -943,7 +988,7 @@ export default function App() {
 
           {/* Monospace Pre-label */}
           <div className="hero-anim mb-3 inline-flex items-center rounded-full border border-[#2EE59D]/45 bg-[#10B981]/15 px-4 py-1.5 font-mono text-[11px] sm:text-xs uppercase tracking-[0.2em] text-[#7AF7C5]">
-            <span>Sénégal &amp; Mauritanie · Coopération &amp; Développement</span>
+            <span>Sénégal &amp; Afrique de l’Ouest · Consultant Indépendant</span>
           </div>
 
           {/* Massive Name with Accent Glow */}
@@ -952,13 +997,14 @@ export default function App() {
           </h1>
 
           {/* Dramatic Italic Serif Professional Title */}
-          <p className="hero-anim mt-2.5 font-serif italic text-3xl sm:text-4xl md:text-5xl text-[#5EF2B8] tracking-normal">
-            Ingénieur Agronome
+          <p className="hero-anim mt-2.5 font-serif italic text-2xl sm:text-4xl md:text-[2.75rem] text-[#5EF2B8] tracking-normal">
+            Consultant Indépendant · Ingénieur Agronome
           </p>
 
           <p className="hero-anim mt-3 max-w-2xl text-sm sm:text-base text-[#E6F1EE]/85 leading-relaxed">
-            Spécialiste en économie &amp; sociologie rurale, systèmes alimentaires territorialisés,
-            gouvernance locale et direction de programmes internationaux.
+            Études, évaluations et suivi-évaluation de projets · Prospective &amp; systèmes
+            alimentaires · Chaînes de valeur agricoles · Coopération décentralisée,
+            migration/développement et gestion des déchets.
           </p>
 
           {/* Monospace Indicators */}
@@ -968,6 +1014,10 @@ export default function App() {
               |
             </span>
             <span>25+ projets pilotés</span>
+            <span className="text-[#2EE59D] font-bold" aria-hidden="true">
+              |
+            </span>
+            <span>ex-FAO · Gescod · Grdr</span>
           </div>
 
           {/* CTAs */}
@@ -1066,11 +1116,12 @@ export default function App() {
 
               <div className="about-anim flex flex-wrap gap-2.5 pt-3">
                 {[
-                  'Systèmes alimentaires & PAT',
-                  'Direction & Suivi-Évaluation',
-                  'Adaptation Climat & PCTI',
-                  'Coopération Décentralisée',
-                  'Système ONU & ONG',
+                  'Études & Évaluations',
+                  'Prospective & Systèmes alimentaires',
+                  'Suivi-évaluation',
+                  'Coopération décentralisée',
+                  'Migration & Développement',
+                  'Gestion des déchets',
                 ].map((tag) => (
                   <span
                     key={tag}
@@ -1080,6 +1131,43 @@ export default function App() {
                   </span>
                 ))}
               </div>
+            </div>
+          </div>
+
+          {/* Services de Conseil */}
+          <div className="about-anim mt-16 md:mt-20 border-t border-[#141B22]/10 pt-12">
+            <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-[#047857]">
+                  Offre de Conseil Indépendant
+                </span>
+                <h3 className="mt-2 font-sans text-2xl sm:text-3xl font-bold tracking-tight text-[#141B22]">
+                  Domaines d’intervention
+                </h3>
+              </div>
+              <p className="max-w-md text-sm text-[#141B22]/75">
+                Appui stratégique et opérationnel pour bailleurs, agences ONU, ONG, collectivités
+                territoriales et bureaux d’études.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {CONSULTING_SERVICES.map((service) => (
+                <article
+                  key={service.code}
+                  className="exp-card rounded-[2rem] border border-[#059669]/20 bg-white p-6 shadow-sm"
+                >
+                  <span className="font-mono text-xs font-bold text-[#047857]">
+                    {service.code} //
+                  </span>
+                  <h4 className="mt-2.5 font-sans text-base font-bold leading-snug text-[#141B22]">
+                    {service.title}
+                  </h4>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#141B22]/78">
+                    {service.description}
+                  </p>
+                </article>
+              ))}
             </div>
           </div>
         </div>
@@ -1265,6 +1353,7 @@ export default function App() {
                     ref={radarPolygonRef}
                     points={polygonStr}
                     fill="url(#radarGlow)"
+                    fillOpacity={0.24}
                     stroke="#2EE59D"
                     strokeWidth="2.5"
                     strokeLinejoin="round"
