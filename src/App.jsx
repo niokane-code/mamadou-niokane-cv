@@ -1551,7 +1551,7 @@ export default function App() {
                   <a
                     href="https://www.linkedin.com/in/mamadouniokane"
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="link-lift link-underline gap-2.5 text-sm sm:text-base text-white hover:text-[#5EF2B8]"
                   >
                     <Linkedin className="h-4 w-4 text-[#2EE59D]" />
@@ -1649,7 +1649,7 @@ export default function App() {
                 <a
                   href={selectedExp.orgUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#5EF2B8] hover:underline"
                 >
                   <span>Site</span>
