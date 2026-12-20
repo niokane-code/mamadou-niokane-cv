@@ -6,7 +6,9 @@ import {
   Award,
   BookOpen,
   Briefcase,
+  Check,
   ChevronRight,
+  Copy,
   Cpu,
   Download,
   ExternalLink,
@@ -18,6 +20,7 @@ import {
   MapPin,
   Menu,
   Phone,
+  Send,
   X,
 } from 'lucide-react';
 
@@ -565,6 +568,54 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDomainIdx, setActiveDomainIdx] = useState(0);
   const [selectedExp, setSelectedExp] = useState(null);
+  const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [contactForm, setContactForm] = useState({
+    name: '',
+    subject: 'Opportunité de collaboration — Mamadou Niokane',
+    message: '',
+  });
+
+  const CONTACT_EMAIL = 'mamadou.niokane@yahoo.fr';
+
+  const buildEmailBody = () => {
+    const parts = [];
+    if (contactForm.message.trim()) {
+      parts.push(contactForm.message.trim());
+    } else {
+      parts.push('Bonjour Mamadou,\n\nJe souhaite échanger avec vous au sujet d’une opportunité de collaboration.');
+    }
+    if (contactForm.name.trim()) {
+      parts.push(`\nCordialement,\n${contactForm.name.trim()}`);
+    }
+    return parts.join('\n');
+  };
+
+  const encodedSubject = encodeURIComponent(
+    contactForm.subject.trim() || 'Contact — Mamadou Niokane'
+  );
+  const encodedBody = encodeURIComponent(buildEmailBody());
+
+  const mailtoHref = `mailto:${CONTACT_EMAIL}?subject=${encodedSubject}&body=${encodedBody}`;
+  const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    CONTACT_EMAIL
+  )}&su=${encodedSubject}&body=${encodedBody}`;
+  const outlookHref = `https://outlook.live.com/mail/0/deeplink/compose?to=${encodeURIComponent(
+    CONTACT_EMAIL
+  )}&subject=${encodedSubject}&body=${encodedBody}`;
+  const yahooHref = `https://compose.mail.yahoo.com/?to=${encodeURIComponent(
+    CONTACT_EMAIL
+  )}&subject=${encodedSubject}&body=${encodedBody}`;
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2500);
+    } catch {
+      window.prompt('Copiez l’adresse e-mail :', CONTACT_EMAIL);
+    }
+  };
 
   // Navbar Morphing via IntersectionObserver
   useEffect(() => {
@@ -582,9 +633,10 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
-  // Lock body scroll and support Escape key when experience modal is open
+  // Lock body scroll and support Escape key when any modal is open
   useEffect(() => {
-    if (!selectedExp) {
+    const anyModalOpen = Boolean(selectedExp || contactModalOpen);
+    if (!anyModalOpen) {
       document.body.style.overflow = '';
       return;
     }
@@ -593,6 +645,7 @@ export default function App() {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         setSelectedExp(null);
+        setContactModalOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -601,7 +654,7 @@ export default function App() {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [selectedExp]);
+  }, [selectedExp, contactModalOpen]);
 
   // All GSAP animations inside gsap.context() with ctx.revert() cleanup
   useEffect(() => {
@@ -1656,13 +1709,14 @@ export default function App() {
 
               {/* Primary Magnetic CTA */}
               <div className="contact-anim mt-10 flex flex-wrap items-center justify-center gap-4">
-                <a
-                  href="mailto:mamadou.niokane@yahoo.fr?subject=Opportunit%C3%A9%20%E2%80%94%20Mamadou%20Niokane"
+                <button
+                  type="button"
+                  onClick={() => setContactModalOpen(true)}
                   className="btn-magnetic inline-flex items-center gap-2.5 rounded-full bg-[#10E59A] px-8 py-4 text-sm sm:text-base font-bold text-[#051B14] shadow-[0_18px_42px_-10px_rgba(16,229,154,0.85)] hover:bg-[#3BF2B0]"
                 >
                   <Mail className="h-4 w-4" />
                   <span>Envoyer un message</span>
-                </a>
+                </button>
 
                 <a
                   href="/CV-Mamadou-Niokane.pdf"
@@ -1698,6 +1752,179 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Contact Message Modal — Direct Email & Webmail */}
+      {contactModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="contact-modal-title"
+          onClick={() => setContactModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1218]/80 p-4 sm:p-6 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[2rem] border border-[#2EE59D]/40 bg-[#101B24] p-6 sm:p-8 text-[#F4F7F6] shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setContactModalOpen(false)}
+              aria-label="Fermer la fenêtre de contact"
+              className="btn-magnetic absolute top-5 right-5 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:border-[#2EE59D] hover:bg-[#2EE59D]/20"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#2EE59D]">
+              Contact direct
+            </span>
+
+            <h3
+              id="contact-modal-title"
+              className="mt-2 pr-10 font-serif italic text-3xl sm:text-4xl text-white"
+            >
+              Envoyer un message
+            </h3>
+
+            {/* Destinataire + Copier */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2EE59D]/30 bg-[#0B1218]/80 px-4 py-3">
+              <div className="flex items-center gap-2.5 text-sm">
+                <span className="font-mono text-xs uppercase text-[#5EF2B8]">À :</span>
+                <a
+                  href={`mailto:${CONTACT_EMAIL}`}
+                  className="font-mono text-sm text-white hover:text-[#5EF2B8] hover:underline"
+                >
+                  {CONTACT_EMAIL}
+                </a>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#2EE59D]/35 bg-[#10B981]/15 px-3 py-1 font-mono text-xs font-semibold text-[#7AF7C5] transition-colors hover:bg-[#10B981]/30"
+              >
+                {copiedEmail ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#2EE59D]" />
+                    <span>Copié !</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 text-[#2EE59D]" />
+                    <span>Copier</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Formulaire de pré-remplissage */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                window.location.href = mailtoHref;
+              }}
+              className="mt-5 space-y-4 text-left"
+            >
+              <div>
+                <label
+                  htmlFor="contact-name"
+                  className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
+                >
+                  Votre nom
+                </label>
+                <input
+                  id="contact-name"
+                  type="text"
+                  value={contactForm.name}
+                  onChange={(e) => setContactForm((prev) => ({ ...prev, name: e.target.value }))}
+                  placeholder="Ex. Aminata Diallo"
+                  className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-subject"
+                  className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
+                >
+                  Objet
+                </label>
+                <input
+                  id="contact-subject"
+                  type="text"
+                  value={contactForm.subject}
+                  onChange={(e) =>
+                    setContactForm((prev) => ({ ...prev, subject: e.target.value }))
+                  }
+                  className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-message"
+                  className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
+                >
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={4}
+                  value={contactForm.message}
+                  onChange={(e) =>
+                    setContactForm((prev) => ({ ...prev, message: e.target.value }))
+                  }
+                  placeholder="Décrivez brièvement votre besoin (étude, évaluation, mission de conseil...)"
+                  className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="btn-magnetic flex w-full items-center justify-center gap-2 rounded-full bg-[#10E59A] px-6 py-3.5 text-sm font-bold text-[#051B14] shadow-[0_14px_34px_-10px_rgba(16,229,154,0.8)] hover:bg-[#3BF2B0]"
+              >
+                <Send className="h-4 w-4" />
+                <span>Ouvrir dans mon application mail</span>
+              </button>
+            </form>
+
+            {/* Webmails directs (fonctionne sans client mail configuré) */}
+            <div className="mt-6 border-t border-white/10 pt-5">
+              <p className="text-center font-mono text-[11px] uppercase tracking-wider text-[#E6F1EE]/70">
+                Ou ouvrir directement via votre messagerie web
+              </p>
+              <div className="mt-3 grid grid-cols-3 gap-2.5">
+                <a
+                  href={gmailHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-magnetic inline-flex items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-2.5 text-xs font-semibold text-white hover:border-[#2EE59D] hover:bg-[#2EE59D]/15"
+                >
+                  <span>Gmail</span>
+                  <ExternalLink className="h-3 w-3 text-[#2EE59D]" />
+                </a>
+                <a
+                  href={yahooHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-magnetic inline-flex items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-2.5 text-xs font-semibold text-white hover:border-[#2EE59D] hover:bg-[#2EE59D]/15"
+                >
+                  <span>Yahoo Mail</span>
+                  <ExternalLink className="h-3 w-3 text-[#2EE59D]" />
+                </a>
+                <a
+                  href={outlookHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-magnetic inline-flex items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-2.5 text-xs font-semibold text-white hover:border-[#2EE59D] hover:bg-[#2EE59D]/15"
+                >
+                  <span>Outlook</span>
+                  <ExternalLink className="h-3 w-3 text-[#2EE59D]" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Experience Projects & Missions Modal */}
       {selectedExp && (
