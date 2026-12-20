@@ -570,10 +570,14 @@ export default function App() {
   const [selectedExp, setSelectedExp] = useState(null);
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [sendStatus, setSendStatus] = useState('idle'); // 'idle' | 'sending' | 'sent' | 'activation' | 'error'
+  const [sendFeedback, setSendFeedback] = useState('');
   const [contactForm, setContactForm] = useState({
     name: '',
+    email: '',
     subject: 'Opportunité de collaboration — Mamadou Niokane',
     message: '',
+    honey: '',
   });
 
   const CONTACT_EMAIL = 'mamadou.niokane@yahoo.fr';
@@ -583,10 +587,15 @@ export default function App() {
     if (contactForm.message.trim()) {
       parts.push(contactForm.message.trim());
     } else {
-      parts.push('Bonjour Mamadou,\n\nJe souhaite échanger avec vous au sujet d’une opportunité de collaboration.');
+      parts.push(
+        'Bonjour Mamadou,\n\nJe souhaite échanger avec vous au sujet d’une opportunité de collaboration.'
+      );
     }
-    if (contactForm.name.trim()) {
-      parts.push(`\nCordialement,\n${contactForm.name.trim()}`);
+    const senderInfo = [contactForm.name.trim(), contactForm.email.trim()]
+      .filter(Boolean)
+      .join(' — ');
+    if (senderInfo) {
+      parts.push(`\nCordialement,\n${senderInfo}`);
     }
     return parts.join('\n');
   };
@@ -596,7 +605,6 @@ export default function App() {
   );
   const encodedBody = encodeURIComponent(buildEmailBody());
 
-  const mailtoHref = `mailto:${CONTACT_EMAIL}?subject=${encodedSubject}&body=${encodedBody}`;
   const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
     CONTACT_EMAIL
   )}&su=${encodedSubject}&body=${encodedBody}`;
@@ -614,6 +622,71 @@ export default function App() {
       window.setTimeout(() => setCopiedEmail(false), 2500);
     } catch {
       window.prompt('Copiez l’adresse e-mail :', CONTACT_EMAIL);
+    }
+  };
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    if (contactForm.honey) return; // Honeypot anti-spam
+    if (!contactForm.name.trim() || !contactForm.email.trim() || !contactForm.message.trim()) {
+      setSendStatus('error');
+      setSendFeedback('Merci de renseigner votre nom, votre e-mail et votre message.');
+      return;
+    }
+
+    setSendStatus('sending');
+    setSendFeedback('');
+
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: contactForm.name.trim(),
+          email: contactForm.email.trim(),
+          _replyto: contactForm.email.trim(),
+          _subject: contactForm.subject.trim() || 'Nouveau message depuis mamadouniokane.com',
+          message: contactForm.message.trim(),
+          _template: 'table',
+          _captcha: 'false',
+          _honey: contactForm.honey,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      const isSuccess = response.ok && (data.success === true || data.success === 'true');
+      const needsActivation =
+        typeof data.message === 'string' && data.message.toLowerCase().includes('activation');
+
+      if (isSuccess) {
+        setSendStatus('sent');
+        setSendFeedback(`Votre message a bien été envoyé à ${CONTACT_EMAIL}.`);
+        setContactForm({
+          name: '',
+          email: '',
+          subject: 'Opportunité de collaboration — Mamadou Niokane',
+          message: '',
+          honey: '',
+        });
+      } else if (needsActivation) {
+        setSendStatus('activation');
+        setSendFeedback(
+          `Activation unique requise : un e-mail de confirmation vient d’être envoyé à ${CONTACT_EMAIL} (vérifiez aussi les spams). Cliquez une seule fois sur le lien pour activer la réception directe.`
+        );
+      } else {
+        setSendStatus('error');
+        setSendFeedback(
+          'L’envoi direct n’a pas abouti. Vous pouvez utiliser Gmail, Yahoo Mail ou Outlook ci-dessous.'
+        );
+      }
+    } catch {
+      setSendStatus('error');
+      setSendFeedback(
+        'Impossible de joindre le service d’envoi. Utilisez Gmail, Yahoo Mail ou Outlook ci-dessous.'
+      );
     }
   };
 
@@ -1816,76 +1889,144 @@ export default function App() {
               </button>
             </div>
 
-            {/* Formulaire de pré-remplissage */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                window.location.href = mailtoHref;
-              }}
-              className="mt-5 space-y-4 text-left"
-            >
-              <div>
-                <label
-                  htmlFor="contact-name"
-                  className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
+            {/* Formulaire d'envoi direct vers mamadou.niokane@yahoo.fr */}
+            {sendStatus === 'sent' ? (
+              <div className="mt-6 rounded-2xl border border-[#2EE59D]/45 bg-[#10B981]/15 p-6 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#10E59A] text-[#051B14]">
+                  <Check className="h-6 w-6" />
+                </div>
+                <h4 className="mt-4 font-sans text-lg font-bold text-white">Message envoyé !</h4>
+                <p className="mt-2 text-sm text-[#E6F1EE]/85">{sendFeedback}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSendStatus('idle');
+                    setSendFeedback('');
+                  }}
+                  className="btn-magnetic mt-5 inline-flex items-center gap-2 rounded-full border border-[#2EE59D]/45 bg-white/[0.06] px-5 py-2.5 text-xs font-semibold text-white hover:border-[#2EE59D] hover:bg-[#2EE59D]/15"
                 >
-                  Votre nom
-                </label>
+                  Envoyer un autre message
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleContactSubmit} className="mt-5 space-y-4 text-left">
+                {/* Champ honeypot anti-spam invisible */}
                 <input
-                  id="contact-name"
                   type="text"
-                  value={contactForm.name}
-                  onChange={(e) => setContactForm((prev) => ({ ...prev, name: e.target.value }))}
-                  placeholder="Ex. Aminata Diallo"
-                  className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
+                  name="_honey"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={contactForm.honey}
+                  onChange={(e) => setContactForm((prev) => ({ ...prev, honey: e.target.value }))}
+                  className="hidden"
+                  aria-hidden="true"
                 />
-              </div>
 
-              <div>
-                <label
-                  htmlFor="contact-subject"
-                  className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
+                    >
+                      Votre nom *
+                    </label>
+                    <input
+                      id="contact-name"
+                      type="text"
+                      required
+                      value={contactForm.name}
+                      onChange={(e) =>
+                        setContactForm((prev) => ({ ...prev, name: e.target.value }))
+                      }
+                      placeholder="Ex. Aminata Diallo"
+                      className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
+                    >
+                      Votre e-mail *
+                    </label>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      required
+                      value={contactForm.email}
+                      onChange={(e) =>
+                        setContactForm((prev) => ({ ...prev, email: e.target.value }))
+                      }
+                      placeholder="Ex. nom@organisation.org"
+                      className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-subject"
+                    className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
+                  >
+                    Objet
+                  </label>
+                  <input
+                    id="contact-subject"
+                    type="text"
+                    value={contactForm.subject}
+                    onChange={(e) =>
+                      setContactForm((prev) => ({ ...prev, subject: e.target.value }))
+                    }
+                    className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
+                  >
+                    Message *
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    rows={4}
+                    required
+                    value={contactForm.message}
+                    onChange={(e) =>
+                      setContactForm((prev) => ({ ...prev, message: e.target.value }))
+                    }
+                    placeholder="Décrivez brièvement votre besoin (étude, évaluation, mission de conseil...)"
+                    className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
+                  />
+                </div>
+
+                {sendFeedback && (
+                  <p
+                    role="status"
+                    className={`rounded-2xl border px-4 py-3 text-xs leading-relaxed ${
+                      sendStatus === 'activation'
+                        ? 'border-[#2EE59D]/45 bg-[#10B981]/15 text-[#7AF7C5]'
+                        : 'border-amber-400/40 bg-amber-500/10 text-amber-200'
+                    }`}
+                  >
+                    {sendFeedback}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={sendStatus === 'sending'}
+                  className="btn-magnetic flex w-full items-center justify-center gap-2 rounded-full bg-[#10E59A] px-6 py-3.5 text-sm font-bold text-[#051B14] shadow-[0_14px_34px_-10px_rgba(16,229,154,0.8)] hover:bg-[#3BF2B0] disabled:cursor-wait disabled:opacity-70"
                 >
-                  Objet
-                </label>
-                <input
-                  id="contact-subject"
-                  type="text"
-                  value={contactForm.subject}
-                  onChange={(e) =>
-                    setContactForm((prev) => ({ ...prev, subject: e.target.value }))
-                  }
-                  className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="contact-message"
-                  className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#E6F1EE]/80"
-                >
-                  Message
-                </label>
-                <textarea
-                  id="contact-message"
-                  rows={4}
-                  value={contactForm.message}
-                  onChange={(e) =>
-                    setContactForm((prev) => ({ ...prev, message: e.target.value }))
-                  }
-                  placeholder="Décrivez brièvement votre besoin (étude, évaluation, mission de conseil...)"
-                  className="mt-1.5 w-full rounded-2xl border border-white/15 bg-[#0B1218]/75 px-4 py-2.5 text-sm text-white placeholder-white/35 focus:border-[#2EE59D] focus:outline-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="btn-magnetic flex w-full items-center justify-center gap-2 rounded-full bg-[#10E59A] px-6 py-3.5 text-sm font-bold text-[#051B14] shadow-[0_14px_34px_-10px_rgba(16,229,154,0.8)] hover:bg-[#3BF2B0]"
-              >
-                <Send className="h-4 w-4" />
-                <span>Ouvrir dans mon application mail</span>
-              </button>
-            </form>
+                  <Send className="h-4 w-4" />
+                  <span>
+                    {sendStatus === 'sending' ? 'Envoi en cours...' : 'Envoyer le message'}
+                  </span>
+                </button>
+              </form>
+            )}
 
             {/* Webmails directs (fonctionne sans client mail configuré) */}
             <div className="mt-6 border-t border-white/10 pt-5">
