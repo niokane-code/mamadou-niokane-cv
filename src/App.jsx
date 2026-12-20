@@ -570,7 +570,7 @@ export default function App() {
   const [selectedExp, setSelectedExp] = useState(null);
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [sendStatus, setSendStatus] = useState('idle'); // 'idle' | 'sending' | 'sent' | 'activation' | 'error'
+  const [sendStatus, setSendStatus] = useState('idle'); // 'idle' | 'sending' | 'sent' | 'error'
   const [sendFeedback, setSendFeedback] = useState('');
   const [contactForm, setContactForm] = useState({
     name: '',
@@ -580,7 +580,8 @@ export default function App() {
     honey: '',
   });
 
-  const CONTACT_EMAIL = 'mamadou.niokane@yahoo.fr';
+  const CONTACT_EMAIL = 'contact@mamadouniokane.com';
+  const WEB3FORMS_ACCESS_KEY = '9cb74ebb-5949-459d-9f6b-7c09bfa5f149';
 
   const buildEmailBody = () => {
     const parts = [];
@@ -638,30 +639,27 @@ export default function App() {
     setSendFeedback('');
 
     try {
-      const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
+      const response = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
         body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          from_name: 'mamadouniokane.com',
+          subject: contactForm.subject.trim() || 'Nouveau message depuis mamadouniokane.com',
           name: contactForm.name.trim(),
           email: contactForm.email.trim(),
-          _replyto: contactForm.email.trim(),
-          _subject: contactForm.subject.trim() || 'Nouveau message depuis mamadouniokane.com',
+          replyto: contactForm.email.trim(),
           message: contactForm.message.trim(),
-          _template: 'table',
-          _captcha: 'false',
-          _honey: contactForm.honey,
+          botcheck: false,
         }),
       });
 
       const data = await response.json().catch(() => ({}));
-      const isSuccess = response.ok && (data.success === true || data.success === 'true');
-      const needsActivation =
-        typeof data.message === 'string' && data.message.toLowerCase().includes('activation');
 
-      if (isSuccess) {
+      if (response.ok && data.success) {
         setSendStatus('sent');
         setSendFeedback(`Votre message a bien été envoyé à ${CONTACT_EMAIL}.`);
         setContactForm({
@@ -671,11 +669,6 @@ export default function App() {
           message: '',
           honey: '',
         });
-      } else if (needsActivation) {
-        setSendStatus('activation');
-        setSendFeedback(
-          `Activation unique requise : un e-mail de confirmation vient d’être envoyé à ${CONTACT_EMAIL} (vérifiez aussi les spams). Cliquez une seule fois sur le lien pour activer la réception directe.`
-        );
       } else {
         setSendStatus('error');
         setSendFeedback(
@@ -1744,11 +1737,11 @@ export default function App() {
               <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-5">
                 <div className="contact-anim inline-flex items-center">
                   <a
-                    href="mailto:mamadou.niokane@yahoo.fr"
+                    href={`mailto:${CONTACT_EMAIL}`}
                     className="link-lift link-underline gap-2.5 text-sm sm:text-base text-white hover:text-[#5EF2B8]"
                   >
                     <Mail className="h-4 w-4 text-[#2EE59D]" />
-                    <span className="font-mono">mamadou.niokane@yahoo.fr</span>
+                    <span className="font-mono">{CONTACT_EMAIL}</span>
                   </a>
                 </div>
 
@@ -1889,7 +1882,7 @@ export default function App() {
               </button>
             </div>
 
-            {/* Formulaire d'envoi direct vers mamadou.niokane@yahoo.fr */}
+            {/* Formulaire d'envoi direct vers contact@mamadouniokane.com */}
             {sendStatus === 'sent' ? (
               <div className="mt-6 rounded-2xl border border-[#2EE59D]/45 bg-[#10B981]/15 p-6 text-center">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#10E59A] text-[#051B14]">
@@ -2005,11 +1998,7 @@ export default function App() {
                 {sendFeedback && (
                   <p
                     role="status"
-                    className={`rounded-2xl border px-4 py-3 text-xs leading-relaxed ${
-                      sendStatus === 'activation'
-                        ? 'border-[#2EE59D]/45 bg-[#10B981]/15 text-[#7AF7C5]'
-                        : 'border-amber-400/40 bg-amber-500/10 text-amber-200'
-                    }`}
+                    className="rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-200"
                   >
                     {sendFeedback}
                   </p>
